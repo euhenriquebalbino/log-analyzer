@@ -1,0 +1,29 @@
+# Go build artifacts
+/log
+/log-analyzer
+*.exe
+*.test
+*.out
+
+# Local log files (keep the repository's example fixture)
+*.log
+!example.log
+
+# Go dependencies and workspace files
+/vendor/
+go.work
+go.work.sum
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+.aws/
+.codex/
+.agents/
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
