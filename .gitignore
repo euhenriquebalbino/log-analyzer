@@ -5,9 +5,8 @@
 *.test
 *.out
 
-# Local log files (keep the repository's example fixture)
+# Local log files
 *.log
-!example.log
 
 # Go dependencies and workspace files
 /vendor/
