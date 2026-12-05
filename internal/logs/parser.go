@@ -1,4 +1,4 @@
-package main
+package logs
 
 import (
 	"fmt"
@@ -9,9 +9,11 @@ import (
 )
 
 type Entry struct {
+	ID        int
 	Timestamp string
 	Level     string
 	Message   string
+	Source    string
 }
 
 var (
@@ -21,7 +23,7 @@ var (
 
 var weekdaysShortPT = [...]string{"dom", "seg", "ter", "qua", "qui", "sex", "sáb"}
 
-func readEntries(path string) ([]Entry, error) {
+func ReadEntries(path string) ([]Entry, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("open %q: %w", path, err)
@@ -41,6 +43,8 @@ func parseEntries(content string) []Entry {
 
 		if matches := fabricLine.FindStringSubmatch(line); matches != nil {
 			entries = append(entries, Entry{
+				ID:        len(entries) + 1,
+				Source:    line,
 				Timestamp: matches[1],
 				Level:     strings.TrimSpace(matches[2]),
 				Message:   matches[3],
@@ -50,6 +54,8 @@ func parseEntries(content string) []Entry {
 
 		if matches := isoLine.FindStringSubmatch(line); matches != nil {
 			entry := Entry{
+				ID:        len(entries) + 1,
+				Source:    line,
 				Timestamp: matches[1],
 				Level:     strings.TrimSpace(matches[2]),
 				Message:   matches[3],
@@ -59,26 +65,25 @@ func parseEntries(content string) []Entry {
 		}
 
 		if len(entries) == 0 {
-			entries = append(entries, Entry{Message: line})
+			entries = append(entries, Entry{ID: 1, Message: line, Source: line})
 			continue
 		}
 		last := &entries[len(entries)-1]
 		last.Message += "\n" + line
+		last.Source += "\n" + line
 	}
 
 	return entries
 }
 
-func plainEntry(entry Entry) string {
-	timestamp := displayTimestamp(entry)
-	level := entry.Level
-	if level == "" {
-		level = "—"
-	}
-	return fmt.Sprintf("%s  %-8s %s", timestamp, level, strings.ReplaceAll(entry.Message, "\n", "\n"+strings.Repeat(" ", len(timestamp)+11)))
+func PlainEntry(entry Entry, idWidth int) string {
+	timestamp := entry.DisplayTimestamp()
+	level := entry.VisibleLevel()
+	prefix := fmt.Sprintf("%*d  %s  %-8s ", idWidth, entry.ID, timestamp, level)
+	return prefix + strings.ReplaceAll(entry.Message, "\n", "\n"+strings.Repeat(" ", len(prefix)))
 }
 
-func displayTimestamp(entry Entry) string {
+func (entry Entry) DisplayTimestamp() string {
 	if entry.Timestamp == "" {
 		return "—"
 	}
@@ -89,7 +94,7 @@ func displayTimestamp(entry Entry) string {
 	return entry.Timestamp
 }
 
-func normalizedLevel(level string) string {
+func NormalizeLevel(level string) string {
 	value := strings.ToUpper(strings.TrimSpace(level))
 	switch value {
 	case "FATAL", "CRITICAL", "CRIT", "PANIC":
@@ -109,4 +114,11 @@ func normalizedLevel(level string) string {
 	default:
 		return ""
 	}
+}
+
+func (entry Entry) VisibleLevel() string {
+	if entry.Level != "" {
+		return entry.Level
+	}
+	return "—"
 }

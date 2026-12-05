@@ -3,6 +3,10 @@ package main
 import (
 	"fmt"
 	"os"
+	"strconv"
+
+	"github.com/euhenriquebalbino/log-analyzer/internal/logs"
+	"github.com/euhenriquebalbino/log-analyzer/internal/tui"
 )
 
 func main() {
@@ -17,7 +21,7 @@ func run(args []string, stdout *os.File) error {
 		return fmt.Errorf("usage: log <file>")
 	}
 
-	entries, err := readEntries(args[0])
+	entries, err := logs.ReadEntries(args[0])
 	if err != nil {
 		return err
 	}
@@ -34,7 +38,7 @@ func run(args []string, stdout *os.File) error {
 		return fmt.Errorf("interactive navigation requires a terminal; redirect output to print the log")
 	}
 
-	return runUI(entries, stdout)
+	return tui.Run(entries, stdout)
 }
 
 func isTerminal(file *os.File) bool {
@@ -42,9 +46,10 @@ func isTerminal(file *os.File) bool {
 	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
-func printEntries(out *os.File, entries []Entry) error {
+func printEntries(out *os.File, entries []logs.Entry) error {
+	idWidth := len(strconv.Itoa(len(entries)))
 	for _, entry := range entries {
-		if _, err := fmt.Fprintln(out, plainEntry(entry)); err != nil {
+		if _, err := fmt.Fprintln(out, logs.PlainEntry(entry, idWidth)); err != nil {
 			return fmt.Errorf("write output: %w", err)
 		}
 	}
