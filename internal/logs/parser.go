@@ -116,6 +116,30 @@ func NormalizeLevel(level string) string {
 	}
 }
 
+func CounterCategory(level string) string {
+	normalized := NormalizeLevel(level)
+	switch normalized {
+	case "FATAL", "ERROR", "WARN", "INFO", "DEBUG":
+		return normalized
+	default:
+		return "OUTROS"
+	}
+}
+
+func FilterEntries(entries []Entry, categories map[string]struct{}) []Entry {
+	if len(categories) == 0 {
+		return entries
+	}
+
+	filtered := make([]Entry, 0, len(entries))
+	for _, entry := range entries {
+		if _, ok := categories[CounterCategory(entry.Level)]; ok {
+			filtered = append(filtered, entry)
+		}
+	}
+	return filtered
+}
+
 func (entry Entry) VisibleLevel() string {
 	if entry.Level != "" {
 		return entry.Level

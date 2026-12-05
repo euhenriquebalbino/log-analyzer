@@ -4,10 +4,13 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/euhenriquebalbino/log-analyzer/internal/logs"
 	"github.com/euhenriquebalbino/log-analyzer/internal/tui"
 )
+
+const usage = "usage: log <file> [--fatal] [--error] [--warn] [--info] [--debug] [--others]"
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout); err != nil {
@@ -17,11 +20,12 @@ func main() {
 }
 
 func run(args []string, stdout *os.File) error {
-	if len(args) != 1 {
-		return fmt.Errorf("usage: log <file>")
+	path, categories, err := parseArgs(args)
+	if err != nil {
+		return err
 	}
 
-	entries, err := logs.ReadEntries(args[0])
+	entries, err := logs.ReadEntries(path)
 	if err != nil {
 		return err
 	}
@@ -31,14 +35,53 @@ func run(args []string, stdout *os.File) error {
 		return fmt.Errorf("inspect output: %w", err)
 	}
 	if info.Mode()&os.ModeCharDevice == 0 {
-		return printEntries(stdout, entries)
+		return printEntries(stdout, logs.FilterEntries(entries, categories))
 	}
 
 	if !isTerminal(os.Stdin) {
 		return fmt.Errorf("interactive navigation requires a terminal; redirect output to print the log")
 	}
 
-	return tui.Run(entries, stdout)
+	return tui.Run(entries, categories, stdout)
+}
+
+func parseArgs(args []string) (string, map[string]struct{}, error) {
+	flagCategories := map[string]string{
+		"--fatal":  "FATAL",
+		"--error":  "ERROR",
+		"--warn":   "WARN",
+		"--info":   "INFO",
+		"--debug":  "DEBUG",
+		"--others": "OUTROS",
+	}
+	categories := make(map[string]struct{})
+	path := ""
+	positionalOnly := false
+
+	for _, arg := range args {
+		if !positionalOnly && arg == "--" {
+			positionalOnly = true
+			continue
+		}
+		if !positionalOnly {
+			if category, ok := flagCategories[arg]; ok {
+				categories[category] = struct{}{}
+				continue
+			}
+			if strings.HasPrefix(arg, "-") {
+				return "", nil, fmt.Errorf("unknown flag %q\n%s", arg, usage)
+			}
+		}
+		if path != "" {
+			return "", nil, fmt.Errorf("only one log file may be specified\n%s", usage)
+		}
+		path = arg
+	}
+
+	if path == "" {
+		return "", nil, fmt.Errorf("%s", usage)
+	}
+	return path, categories, nil
 }
 
 func isTerminal(file *os.File) bool {

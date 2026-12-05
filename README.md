@@ -6,9 +6,13 @@ CLI em Go para visualizar arquivos de log no terminal.
 
 ```sh
 go run ./cmd/log caminho/para/arquivo.log
+go run ./cmd/log caminho/para/arquivo.log --fatal
+go run ./cmd/log --error --warn caminho/para/arquivo.log
 ```
 
-Em um terminal interativo, use as setas para navegar, PageUp/PageDown para avançar uma página e `q` para sair. Cada registro recebe um ID sequencial antes do timestamp. Pressione `/` para buscar: a lista e os contadores por nível são atualizados enquanto você digita. Pressione Enter para manter o filtro, Esc para limpá-lo e Backspace para apagar o último caractere. Para gerar saída simples sem cores, redirecione a saída:
+As flags de nível podem aparecer antes ou depois do arquivo. Opções disponíveis: `--fatal`, `--error`, `--warn`, `--info`, `--debug` e `--others`. É possível combinar várias flags; nesse caso, são exibidos registros de qualquer nível selecionado. `--others` inclui TRACE, SUCCESS, níveis desconhecidos e registros sem nível.
+
+Em um terminal interativo, use as setas para navegar, PageUp/PageDown para avançar uma página e `q` para sair. Cada registro recebe um ID sequencial antes do timestamp. Pressione `/` para buscar: a lista e os contadores por nível são atualizados enquanto você digita; a busca restringe os resultados das flags. Pressione Enter para manter o filtro, Esc para limpá-lo e Backspace para apagar o último caractere. Para gerar saída simples sem cores, redirecione a saída:
 
 A interface organiza os contadores em células no topo e separa os registros com divisórias horizontais. Mensagens longas são quebradas dentro da linha do registro. Os contadores mostram FATAL, ERROR, WARN, INFO, DEBUG e OUTROS; OUTROS agrupa TRACE, SUCCESS, níveis desconhecidos e registros sem nível.
 

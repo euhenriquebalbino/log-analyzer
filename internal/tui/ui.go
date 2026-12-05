@@ -25,28 +25,29 @@ type tableLine struct {
 }
 
 type listModel struct {
-	entries     []logs.Entry
-	filtered    []int
-	counts      map[string]int
-	query       string
-	searching   bool
-	cursor      int
-	offset      int
-	height      int
-	width       int
-	body        []tableLine
-	recordStart []int
-	recordEnd   []int
+	entries      []logs.Entry
+	levelFilters map[string]struct{}
+	filtered     []int
+	counts       map[string]int
+	query        string
+	searching    bool
+	cursor       int
+	offset       int
+	height       int
+	width        int
+	body         []tableLine
+	recordStart  []int
+	recordEnd    []int
 }
 
-func newListModel(entries []logs.Entry) listModel {
-	m := listModel{entries: entries, width: 80}
+func newListModel(entries []logs.Entry, levelFilters map[string]struct{}) listModel {
+	m := listModel{entries: entries, levelFilters: levelFilters, width: 80}
 	m.rebuildResults()
 	return m
 }
 
-func Run(entries []logs.Entry, output io.Writer) error {
-	program := tea.NewProgram(newListModel(entries), tea.WithOutput(output))
+func Run(entries []logs.Entry, levelFilters map[string]struct{}, output io.Writer) error {
+	program := tea.NewProgram(newListModel(entries, levelFilters), tea.WithOutput(output))
 	if _, err := program.Run(); err != nil {
 		return fmt.Errorf("run terminal interface: %w", err)
 	}
@@ -135,17 +136,16 @@ func (m *listModel) rebuildResults() {
 
 	query := strings.ToLower(m.query)
 	for index, entry := range m.entries {
+		if len(m.levelFilters) > 0 {
+			if _, ok := m.levelFilters[logs.CounterCategory(entry.Level)]; !ok {
+				continue
+			}
+		}
 		if query != "" && !strings.Contains(strings.ToLower(entry.Source), query) {
 			continue
 		}
 		m.filtered = append(m.filtered, index)
-		category := logs.NormalizeLevel(entry.Level)
-		switch category {
-		case "FATAL", "ERROR", "WARN", "INFO", "DEBUG":
-			m.counts[category]++
-		default:
-			m.counts["OUTROS"]++
-		}
+		m.counts[logs.CounterCategory(entry.Level)]++
 	}
 	m.cursor = 0
 	m.offset = 0
@@ -159,7 +159,7 @@ func (m *listModel) rebuildTableRows() {
 	if len(m.filtered) == 0 {
 		message := "Arquivo sem registros."
 		if len(m.entries) > 0 {
-			message = "Nenhum registro corresponde à busca."
+			message = "Nenhum registro corresponde aos filtros."
 		}
 		m.body = []tableLine{{content: message, entryPosition: -1}}
 		return
